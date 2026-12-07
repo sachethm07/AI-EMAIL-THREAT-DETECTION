@@ -103,10 +103,23 @@ async def health():
     return {"status": "ok"}
 
 
-# Serve built frontend if available
+# Serve built frontend with SPA route fallback if available
 import os
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 frontend_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"))
 if os.path.exists(frontend_dist):
-    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="static")
+    assets_dir = os.path.join(frontend_dist, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str):
+        if full_path.startswith(("api/", "ws/")) or full_path in ("api", "ws"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        candidate = os.path.abspath(os.path.join(frontend_dist, full_path))
+        if candidate.startswith(frontend_dist + os.sep) and os.path.isfile(candidate):
+            return FileResponse(candidate)
+        return FileResponse(os.path.join(frontend_dist, "index.html"))

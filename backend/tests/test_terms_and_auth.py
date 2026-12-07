@@ -66,3 +66,44 @@ def test_registration_requires_terms_acceptance(client):
         assert u.get("terms_version") == "2026-11-v1"
         assert u.get("terms_accepted_at") is not None
     asyncio.run(verify_db())
+
+
+def test_registration_blank_terms_version_defaults_to_current(client):
+    db = get_db()
+    test_email = "terms_blank_version_test@sentinmail.org"
+    asyncio.run(db.users.delete_one({"email": test_email}))
+
+    r = client.post("/api/auth/register", json={
+        "name": "Blank Version Tester",
+        "email": test_email,
+        "password": "Password123!",
+        "role": "analyst",
+        "terms_accepted": True,
+        "terms_version": "   "
+    })
+    assert r.status_code == 201
+    assert r.json()["email"] == test_email
+
+    async def verify_db():
+        u = await db.users.find_one({"email": test_email})
+        assert u is not None
+        assert u.get("terms_version") == "2026-11-v1"
+        assert u.get("terms_accepted_at") is not None
+    asyncio.run(verify_db())
+
+
+def test_spa_routes_serve_index_html_and_api_404_preserved(client):
+    for route in ["/", "/login", "/signup", "/admin-login", "/terms", "/dashboard", "/cases/demo"]:
+        r = client.get(route)
+        assert r.status_code == 200
+        assert "text/html" in r.headers.get("content-type", "")
+
+    r_api = client.get("/api/does-not-exist-route")
+    assert r_api.status_code == 404
+
+
+def test_cases_listing_returns_200(client):
+    r = client.get("/api/cases?skip=0&limit=20")
+    assert r.status_code == 200
+    body = r.json()
+    assert "items" in body and "total" in body

@@ -21,7 +21,23 @@ import {
 } from 'lucide-react';
 import iconSvg from '../assets/sentinmail-icon.svg';
 
-export default function TermsView({ onNavigateBack, onNavigateSignup }) {
+export default function TermsView({
+  onNavigateBack,
+  onNavigateSignup,
+  isFromSignup = false,
+  isAuthenticated = false,
+}) {
+  const backLabel = isFromSignup
+    ? 'Back to Sign Up'
+    : isAuthenticated
+      ? 'Back to Dashboard'
+      : 'Back to Home';
+
+  const handleLink = (e, fn) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (fn) fn();
+  };
   const [activeSection, setActiveSection] = useState('acceptance');
 
   const sections = [
@@ -51,24 +67,26 @@ export default function TermsView({ onNavigateBack, onNavigateSignup }) {
     <div className="max-w-6xl mx-auto space-y-6 pb-20">
       {/* Top Action & Navigation Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <button
-          onClick={onNavigateBack}
+        <a
+          href={isFromSignup ? '/signup' : isAuthenticated ? '/dashboard' : '/'}
+          onClick={(e) => handleLink(e, onNavigateBack)}
           className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 rounded p-1"
-          aria-label="Back to dashboard or previous view"
+          aria-label={backLabel}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
-        </button>
+          <span>{backLabel}</span>
+        </a>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onNavigateSignup && (
-            <button
-              onClick={onNavigateSignup}
+          {!isAuthenticated && onNavigateSignup && (
+            <a
+              href="/signup"
+              onClick={(e) => handleLink(e, onNavigateSignup)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>Create Account</span>
-            </button>
+              <span>{isFromSignup ? 'Return to Sign Up' : 'Create Account'}</span>
+            </a>
           )}
 
           <button
@@ -159,7 +177,7 @@ export default function TermsView({ onNavigateBack, onNavigateSignup }) {
             collection, controller identification, GDPR/CCPA consumer rights, cookie/token storage, and retention intervals.
           </p>
           <div className="pt-1 text-[11px] text-violet-800 dark:text-violet-300 font-mono">
-            Placeholder: <span className="underline decoration-dotted font-semibold">[Link to Privacy Policy: https://sentinmail.org/privacy — To be supplied before public launch]</span>
+            Placeholder: <span className="underline decoration-dotted font-semibold">[Link to Privacy Policy URL — To be supplied separately before public launch]</span>
           </div>
         </section>
       </div>
@@ -368,14 +386,17 @@ export default function TermsView({ onNavigateBack, onNavigateSignup }) {
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
                   <div className="font-semibold text-slate-800 dark:text-slate-200">Cryptographic Chain Head</div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                    A SHA256 Merkel-style sequence binds raw bytes, parsed artifacts, and timestamp to detect post-investigation tampering.
+                    A sequential SHA-256 hash chain binds each case payload hash to the preceding chain head alongside UTC timestamps to detect post-ingestion tampering.
                   </p>
                 </div>
               </div>
               <p>
+                <strong>Account &amp; Audit Records:</strong> Registered accounts persist name, email, assigned role, salted PBKDF2 password hash, accepted Terms version, and UTC acceptance timestamp. Platform actions such as login, case submission, and case deletion generate internal audit log entries referencing actor email, action, target, and timestamp.
+              </p>
+              <p>
                 <strong>Data Retention &amp; Case Deletion:</strong> Analyzed case records persist in the platform database
                 until explicitly deleted by an administrator or for the duration of{' '}
-                <mark className="bg-amber-200 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono">[Data Retention Period, e.g. 90 days / subject to organizational policy]</mark>.
+                <mark className="bg-amber-200 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono">[Data Retention Period — to be supplied by owner]</mark>.
                 Administrators may delete individual cases at any time via the Case Details interface.
               </p>
             </div>
@@ -442,8 +463,8 @@ export default function TermsView({ onNavigateBack, onNavigateSignup }) {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
                 <li>
-                  <strong>IP Geolocation Data Providers:</strong> Queries MaxMind GeoLite2 databases or web-based GeoIP APIs
-                  (such as <mark className="bg-amber-200 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono">[Configured GeoIP Provider, e.g. ipapi.co / MaxMind]</mark>)
+                  <strong>IP Geolocation Data Providers:</strong> Queries local MaxMind GeoLite2 databases (when configured), web-based GeoIP APIs
+                  (such as <mark className="bg-amber-200 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono">[Configured GeoIP Provider URL, e.g. ipapi.co when enabled]</mark>), or the built-in offline IP prefix context cache
                   to obtain approximate country, city, and ASN information for intermediate routing hops.
                 </li>
                 <li>
@@ -582,13 +603,13 @@ export default function TermsView({ onNavigateBack, onNavigateSignup }) {
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>Terms Version: 2026-11-v1 &bull; SentinMail Forensics Station</span>
-                <button
-                  type="button"
-                  onClick={onNavigateBack}
+                <a
+                  href={isFromSignup ? '/signup' : isAuthenticated ? '/dashboard' : '/'}
+                  onClick={(e) => handleLink(e, onNavigateBack)}
                   className="text-cyan-600 dark:text-cyan-400 hover:underline font-semibold"
                 >
-                  Return to Top / Dashboard &uarr;
-                </button>
+                  {backLabel} &uarr;
+                </a>
               </div>
             </div>
           </article>

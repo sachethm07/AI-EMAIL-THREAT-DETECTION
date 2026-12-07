@@ -70,9 +70,22 @@ class LocalCursor:
 
             def sort_val(doc):
                 v = doc.get(self._sort_key)
+                if v is None:
+                    return (0, 0.0, "")
                 if isinstance(v, datetime):
-                    return v.timestamp()
-                return v if v is not None else ""
+                    dt = v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+                    return (1, dt.timestamp(), "")
+                if isinstance(v, (int, float)):
+                    return (1, float(v), "")
+                if isinstance(v, str):
+                    try:
+                        dt = datetime.fromisoformat(v.replace("Z", "+00:00"))
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        return (1, dt.timestamp(), "")
+                    except ValueError:
+                        return (2, 0.0, v)
+                return (3, 0.0, str(v))
 
             res.sort(key=sort_val, reverse=rev)
         if self._skip:

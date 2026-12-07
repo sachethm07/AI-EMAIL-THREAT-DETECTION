@@ -31,7 +31,7 @@ async def register(body: Register, db=Depends(db_dep)):
     if not body.terms_accepted:
         raise HTTPException(400, "You must review and agree to the Terms and Conditions to create an account.")
     role = body.role if body.role in ("viewer", "analyst") else "analyst"
-    accepted_version = body.terms_version or CURRENT_TERMS_VERSION
+    accepted_version = (body.terms_version or "").strip() or CURRENT_TERMS_VERSION
     accepted_time = datetime.now(timezone.utc)
     doc = {
         "_id": uuid4().hex,

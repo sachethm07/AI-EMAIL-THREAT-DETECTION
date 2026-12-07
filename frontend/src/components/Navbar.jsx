@@ -1,5 +1,19 @@
 import React from 'react';
-import { Shield, Mail, Database, Activity, Cpu, LogOut, User, Sparkles, FolderArchive, Radio, LogIn, UserPlus, Sun, Moon, KeyRound, ShieldAlert } from 'lucide-react';
+import {
+  Database,
+  Activity,
+  LogOut,
+  FolderArchive,
+  Radio,
+  LogIn,
+  UserPlus,
+  Sun,
+  Moon,
+  KeyRound,
+  Mail,
+  Home,
+  Scale,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import AlertDropdown from './AlertDropdown';
@@ -7,40 +21,55 @@ import logoDarkSvg from '../assets/sentinmail-logo-dark.svg';
 import logoLightSvg from '../assets/sentinmail-logo.svg';
 import iconSvg from '../assets/sentinmail-icon.svg';
 
-export default function Navbar({ currentView, setView, onSelectCase }) {
-  const { user, logout, quickDemoLogin } = useAuth();
-  const { theme, isDark, toggleTheme } = useTheme();
+export default function Navbar({ currentView, navigateTo, onSelectCase, onLogout }) {
+  const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Activity },
-    { id: 'analyze', label: 'Analyze Threat', icon: Mail },
-    { id: 'cases', label: 'Investigations', icon: FolderArchive },
-    { id: 'intel', label: 'Threat Intel', icon: Radio },
+  const protectedNavItems = [
+    { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: Activity },
+    { id: 'analyze', path: '/analyze', label: 'Analyze Threat', icon: Mail },
+    { id: 'cases', path: '/cases', label: 'Investigations', icon: FolderArchive },
+    { id: 'intel', path: '/intel', label: 'Threat Intel', icon: Radio },
   ];
+
+  const publicNavItems = [
+    { id: 'landing', path: '/', label: 'Home', icon: Home },
+    { id: 'terms', path: '/terms', label: 'Terms & Conditions', icon: Scale },
+  ];
+
+  const navItems = user ? protectedNavItems : publicNavItems;
+
+  const handleLink = (e, path) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigateTo(path);
+  };
+
+  const handleSignOut = () => {
+    logout();
+    if (onLogout) {
+      onLogout();
+    } else {
+      navigateTo('/');
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-[var(--nav-bg)] backdrop-blur-md border-b border-[var(--nav-border)] transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo & Brand with SentinMail Vector SVG */}
-          <div
+          {/* Brand Logo */}
+          <a
+            href={user ? '/dashboard' : '/'}
+            onClick={(e) => handleLink(e, user ? '/dashboard' : '/')}
             className="flex items-center gap-3 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg py-1 px-1 -ml-1 transition"
-            onClick={() => setView('dashboard')}
-            title="SentinMail - Live Forensic Intelligence Dashboard"
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setView('dashboard');
-            }}
+            title={user ? 'SentinMail - Live Forensic Intelligence Dashboard' : 'SentinMail - Public Overview'}
           >
-            {/* Desktop / Tablet: Full Wordmark Logo SVG (Adaptive Vector: light vs dark) */}
             <img
               src={isDark ? logoDarkSvg : logoLightSvg}
               alt="SentinMail - Email Threat Intelligence"
               className="hidden sm:block h-10 w-auto object-contain transition-all duration-200 group-hover:scale-[1.02] filter drop-shadow-[0_2px_8px_rgba(128,53,245,0.2)]"
             />
-
-            {/* Mobile View (<640px): Compact Shield Icon + Sharp Wordmark */}
             <div className="flex sm:hidden items-center gap-2">
               <img
                 src={iconSvg}
@@ -56,17 +85,18 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
                 </span>
               </div>
             </div>
-          </div>
+          </a>
 
           {/* Navigation links */}
-          <nav className="hidden md:flex items-center gap-1.5">
+          <nav className="hidden md:flex items-center gap-1.5" aria-label="Primary navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentView === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  onClick={() => setView(item.id)}
+                  href={item.path}
+                  onClick={(e) => handleLink(e, item.path)}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
                     isActive
                       ? 'bg-violet-500/15 text-violet-900 dark:text-violet-200 border border-violet-500/35 shadow-sm shadow-violet-950/20'
@@ -75,40 +105,43 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
                 >
                   <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-600 dark:text-cyan-400' : 'text-violet-600 dark:text-violet-400'}`} />
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
-          {/* Right section: System Badges, Theme Toggle, Alerts, User Profile */}
+          {/* Right section: Status, Theme, Alerts (auth only), Auth / User Profile */}
           <div className="flex items-center gap-2.5">
-            {/* System Status Badges */}
-            <div className="hidden lg:flex items-center gap-2 text-xs font-mono">
-              <span
-                onClick={() => setView('intel')}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#140e28] border border-slate-200 dark:border-[#2b204e] text-emerald-700 dark:text-emerald-400 cursor-pointer hover:border-emerald-500/50 transition"
-                title="View AI / ML model & active pipeline"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                ML Engine
-              </span>
-              <span
-                onClick={() => setView('intel')}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#140e28] border border-slate-200 dark:border-[#2b204e] text-cyan-700 dark:text-cyan-400 cursor-pointer hover:border-cyan-500/50 transition"
-                title="View database & service connectors"
-              >
-                <Database className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                SQLite/Mongo
-              </span>
-            </div>
+            {user && (
+              <div className="hidden lg:flex items-center gap-2 text-xs font-mono">
+                <a
+                  href="/intel"
+                  onClick={(e) => handleLink(e, '/intel')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#140e28] border border-slate-200 dark:border-[#2b204e] text-emerald-700 dark:text-emerald-400 cursor-pointer hover:border-emerald-500/50 transition"
+                  title="View AI / ML model & active pipeline"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  ML Engine
+                </a>
+                <a
+                  href="/intel"
+                  onClick={(e) => handleLink(e, '/intel')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#140e28] border border-slate-200 dark:border-[#2b204e] text-cyan-700 dark:text-cyan-400 cursor-pointer hover:border-cyan-500/50 transition"
+                  title="View database & service connectors"
+                >
+                  <Database className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                  SQLite/Mongo
+                </a>
+              </div>
+            )}
 
-            {/* Accessible Theme Toggle (Light / Dark) */}
+            {/* Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
               className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#140e28] dark:hover:bg-[#1a1236] border border-slate-200 dark:border-[#2b204e] text-slate-700 dark:text-violet-300 hover:text-slate-950 dark:hover:text-cyan-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 flex items-center justify-center relative group"
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               role="switch"
               aria-checked={isDark}
             >
@@ -122,10 +155,9 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
               </span>
             </button>
 
-            {/* Alert dropdown */}
-            <AlertDropdown onSelectCase={onSelectCase} />
+            {/* Alerts only shown to authenticated users */}
+            {user && <AlertDropdown onSelectCase={onSelectCase} />}
 
-            {/* User Profile / Quick demo button */}
             {user ? (
               <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-[#2b204e]">
                 <div className="hidden sm:block text-right">
@@ -137,30 +169,46 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
                   </div>
                 </div>
                 <button
-                  onClick={logout}
+                  type="button"
+                  onClick={handleSignOut}
                   className="p-2 rounded-lg bg-slate-100 dark:bg-[#140e28] border border-slate-200 dark:border-[#2b204e] text-slate-600 dark:text-violet-300 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-900/50 transition"
                   title="Sign out"
+                  aria-label="Sign out"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setView('login')}
-                  className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-lg transition border ${
+                <a
+                  href="/login"
+                  onClick={(e) => handleLink(e, '/login')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold rounded-lg transition border ${
                     currentView === 'login'
                       ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/40 shadow-sm'
                       : 'text-slate-700 dark:text-violet-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-violet-950/40 border-slate-200 dark:border-[#2b204e]'
                   }`}
-                  title="Threat Analyst & Auditor Workspace Sign In"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                  <span>Analyst Sign In</span>
-                </button>
+                  <LogIn className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                  <span>Log In</span>
+                </a>
 
-                <button
-                  onClick={() => setView('admin_login')}
+                <a
+                  href="/signup"
+                  onClick={(e) => handleLink(e, '/signup')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-bold rounded-lg transition shadow-sm ${
+                    currentView === 'signup'
+                      ? 'bg-violet-600 text-white border border-violet-500'
+                      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-cyan-500/20'
+                  }`}
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Sign Up</span>
+                </a>
+
+                <a
+                  href="/admin-login"
+                  onClick={(e) => handleLink(e, '/admin-login')}
                   className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-lg transition border ${
                     currentView === 'admin_login'
                       ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 shadow-sm'
@@ -170,39 +218,22 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
                 >
                   <KeyRound className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Admin Portal</span>
-                </button>
-
-                <button
-                  onClick={() => setView('signup')}
-                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-lg bg-violet-100 dark:bg-[#1d1538] hover:bg-violet-200 dark:hover:bg-violet-900/40 text-violet-900 dark:text-violet-200 border border-violet-200 dark:border-violet-700/40 transition"
-                >
-                  <UserPlus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Sign Up
-                </button>
-
-                <button
-                  onClick={() => quickDemoLogin('analyst')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-md shadow-cyan-500/25 transition"
-                  title="Instant 1-Click Analyst Evaluation"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Quick Demo</span>
-                  <span className="md:hidden">Demo</span>
-                </button>
+                </a>
               </div>
             )}
           </div>
         </div>
 
         {/* Mobile Navigation bar */}
-        <div className="flex md:hidden border-t border-slate-200 dark:border-[#231a3f] py-2 gap-1 overflow-x-auto items-center">
+        <div className="flex md:hidden border-t border-slate-200 dark:border-[#231a3f] py-2 gap-1.5 overflow-x-auto items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                onClick={() => setView(item.id)}
+                href={item.path}
+                onClick={(e) => handleLink(e, item.path)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${
                   isActive
                     ? 'bg-violet-500/15 text-violet-900 dark:text-violet-200 border border-violet-500/35'
@@ -211,37 +242,22 @@ export default function Navbar({ currentView, setView, onSelectCase }) {
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-600 dark:text-cyan-400' : 'text-violet-600 dark:text-violet-400'}`} />
                 {item.label}
-              </button>
+              </a>
             );
           })}
 
           {!user && (
-            <div className="flex items-center gap-1 pl-2 border-l border-slate-200 dark:border-[#231a3f] shrink-0">
-              <button
-                onClick={() => setView('login')}
-                className={`px-2.5 py-1 text-sm rounded-lg whitespace-nowrap font-medium ${
-                  currentView === 'login' ? 'bg-violet-500/15 text-cyan-600 dark:text-cyan-300 border border-violet-500/30 font-semibold' : 'text-slate-600 dark:text-violet-300/70'
-                }`}
-              >
-                Analyst
-              </button>
-              <button
-                onClick={() => setView('admin_login')}
-                className={`px-2.5 py-1 text-sm rounded-lg whitespace-nowrap font-medium ${
-                  currentView === 'admin_login' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30 font-semibold' : 'text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                Admin
-              </button>
-              <button
-                onClick={() => setView('signup')}
-                className={`px-2.5 py-1 text-sm rounded-lg whitespace-nowrap font-medium ${
-                  currentView === 'signup' ? 'bg-violet-500/15 text-cyan-600 dark:text-cyan-300 border border-violet-500/30 font-semibold' : 'text-slate-600 dark:text-violet-300/70'
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
+            <a
+              href="/admin-login"
+              onClick={(e) => handleLink(e, '/admin-login')}
+              className={`px-2.5 py-1.5 text-sm rounded-lg whitespace-nowrap font-medium ${
+                currentView === 'admin_login'
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30 font-semibold'
+                  : 'text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              Admin
+            </a>
           )}
         </div>
       </div>
