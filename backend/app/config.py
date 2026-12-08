@@ -1,5 +1,6 @@
 import os
-from dataclasses import dataclass
+import secrets
+from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
 # Load .env from backend directory or current working directory
@@ -18,17 +19,30 @@ def _bool(v: str) -> bool:
     return v.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _resolve_jwt_secret() -> tuple[str, bool]:
+    """Read JWT_SECRET from environment or generate an ephemeral dev secret (never hard-coded)."""
+    configured = os.getenv("JWT_SECRET", "").strip()
+    if configured:
+        return configured, False
+    return secrets.token_urlsafe(48), True
+
+
+_JWT_SECRET, _JWT_IS_EPHEMERAL = _resolve_jwt_secret()
+
+
 @dataclass(frozen=True)
 class Settings:
+    app_env: str = os.getenv("APP_ENV", "development").strip().lower()
     mongo_uri: str = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     mongo_db: str = os.getenv("MONGO_DB", "sentinmail")
-    jwt_secret: str = os.getenv("JWT_SECRET", "sentinmail-super-secret-jwt-key-32-chars-academic-2026")
+    jwt_secret: str = field(default=_JWT_SECRET, repr=False)
+    jwt_is_ephemeral: bool = _JWT_IS_EPHEMERAL
     jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "480"))
     cors_origins: tuple = tuple(
         o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000").split(",") if o.strip()
     )
-    admin_email: str = os.getenv("ADMIN_EMAIL", "admin@sentinmail.org")
-    admin_password: str = os.getenv("ADMIN_PASSWORD", "AdminPassword123!")
+    admin_email: str = os.getenv("ADMIN_EMAIL", "").strip()
+    admin_password: str = field(default=os.getenv("ADMIN_PASSWORD", ""), repr=False)
     model_path: str = os.getenv("MODEL_PATH", "ml/model.joblib")
     geoip_db_path: str = os.getenv("GEOIP_DB_PATH", "data/GeoLite2-City.mmdb")
     geoip_api_url: str = os.getenv("GEOIP_API_URL", "")

@@ -3,7 +3,7 @@ import { Shield, Sparkles, Lock, Mail, User, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginView({ onClose }) {
-  const { login, register, quickDemoLogin } = useAuth();
+  const { login, register } = useAuth();
   const [tab, setTab] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -29,19 +29,6 @@ export default function LoginView({ onClose }) {
     }
   };
 
-  const handleQuickLogin = async (role) => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await quickDemoLogin(role);
-      if (onClose) onClose();
-    } catch (err) {
-      setError(err.message || 'Demo login failed.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
@@ -56,32 +43,6 @@ export default function LoginView({ onClose }) {
           <p className="text-xs text-slate-400">
             Sign in to analyze communications and manage threat intelligence.
           </p>
-        </div>
-
-        {/* 1-Click Academic Demo Buttons */}
-        <div className="bg-slate-950/80 border border-cyan-900/40 rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Instant Quick Access</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin')}
-              disabled={submitting}
-              className="p-2 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 text-xs font-medium transition text-center"
-            >
-              Sign In as Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('analyst')}
-              disabled={submitting}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition text-center"
-            >
-              Sign In as Analyst
-            </button>
-          </div>
         </div>
 
         {/* Tabs */}

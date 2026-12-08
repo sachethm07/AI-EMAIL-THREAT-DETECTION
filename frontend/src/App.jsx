@@ -11,6 +11,8 @@ import CasesView from './views/CasesView';
 import IntelView from './views/IntelView';
 import LoginPage from './views/LoginPage';
 import AdminLoginPage from './views/AdminLoginPage';
+import AdminDashboardView from './views/AdminDashboardView';
+import UnauthorizedAdminView from './views/UnauthorizedAdminView';
 import SignupPage from './views/SignupPage';
 import TermsView from './views/TermsView';
 import CryptoBackground from './components/CryptoBackground';
@@ -34,6 +36,7 @@ function sanitizeRedirectTarget(raw) {
     trimmed === '/analyze' ||
     trimmed === '/cases' ||
     trimmed === '/intel' ||
+    trimmed === '/admin/dashboard' ||
     /^\/cases\/[^/]+(\/report)?$/.test(trimmed)
   ) {
     return trimmed;
@@ -57,8 +60,11 @@ function parseRoute(pathname, search = '') {
   if (path === '/login') {
     return { view: 'login', path: '/login', protected: false, redirectTo };
   }
-  if (path === '/admin-login') {
-    return { view: 'admin_login', path: '/admin-login', protected: false, redirectTo };
+  if (path === '/admin') {
+    return { view: 'admin_login', path: '/admin', protected: false, adminRoute: true, redirectTo };
+  }
+  if (path === '/admin/dashboard') {
+    return { view: 'admin_dashboard', path: '/admin/dashboard', protected: true, adminRoute: true, redirectTo: null };
   }
   if (path === '/signup') {
     return { view: 'signup', path: '/signup', protected: false, redirectTo };
@@ -156,12 +162,35 @@ function MainApp() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Dynamically apply noindex,nofollow on admin pages without blocking direct access
+  useEffect(() => {
+    const existing = document.querySelector('meta[name="robots"]');
+    if (route.adminRoute) {
+      if (existing) {
+        existing.setAttribute('content', 'noindex, nofollow');
+      } else {
+        const meta = document.createElement('meta');
+        meta.name = 'robots';
+        meta.content = 'noindex, nofollow';
+        document.head.appendChild(meta);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  }, [route.adminRoute]);
+
   // Enforce route guards once initial session bootstrap finishes
   useEffect(() => {
     if (loading) return;
 
     if (!user) {
-      if (route.protected) {
+      if (route.view === 'admin_dashboard') {
+        const dest = buildUrlWithRedirect('/admin', '/admin/dashboard');
+        setPreviousPath('/admin/dashboard');
+        window.history.replaceState({}, '', dest);
+        setRedirectNotice('/admin/dashboard');
+        setRoute(parseRoute('/admin', `?redirect=${encodeURIComponent('/admin/dashboard')}`));
+      } else if (route.protected) {
         const dest = buildUrlWithRedirect('/login', route.path);
         setPreviousPath(route.path);
         window.history.replaceState({}, '', dest);
@@ -175,17 +204,31 @@ function MainApp() {
     }
 
     // Authenticated user routing rules
+    if (route.view === 'admin_login') {
+      if (user.role === 'admin') {
+        const adminDest = route.redirectTo || '/admin/dashboard';
+        window.history.replaceState({}, '', adminDest);
+        setRedirectNotice(null);
+        setRoute(parseRoute(adminDest, ''));
+      }
+      // Non-admin visiting /admin remains on route so UnauthorizedAdminView is shown
+      return;
+    }
+
     if (
       route.view === 'landing' ||
       route.view === 'login' ||
-      route.view === 'admin_login' ||
       route.view === 'signup' ||
       route.view === 'unknown'
     ) {
-      const destination = route.redirectTo || '/dashboard';
-      window.history.replaceState({}, '', destination);
+      const requested = route.redirectTo;
+      const safeDest =
+        requested === '/admin/dashboard' && user.role !== 'admin'
+          ? '/dashboard'
+          : requested || '/dashboard';
+      window.history.replaceState({}, '', safeDest);
       setRedirectNotice(null);
-      setRoute(parseRoute(destination, ''));
+      setRoute(parseRoute(safeDest, ''));
     }
   }, [loading, user, route]);
 
@@ -203,6 +246,13 @@ function MainApp() {
 
   const handleAuthSuccess = () => {
     const destination = route.redirectTo || '/dashboard';
+    setRedirectNotice(null);
+    setSignupDraft(INITIAL_SIGNUP_DRAFT);
+    navigateTo(destination, { replace: true, notice: null });
+  };
+
+  const handleAdminAuthSuccess = () => {
+    const destination = route.redirectTo || '/admin/dashboard';
     setRedirectNotice(null);
     setSignupDraft(INITIAL_SIGNUP_DRAFT);
     navigateTo(destination, { replace: true, notice: null });
@@ -253,7 +303,6 @@ function MainApp() {
           <LandingView
             onNavigateLogin={() => navigateTo('/login', { notice: null })}
             onNavigateSignup={() => navigateTo('/signup', { notice: null })}
-            onNavigateAdmin={() => navigateTo('/admin-login', { notice: null })}
             onNavigateTerms={() => navigateTo('/terms')}
           />
         )}
@@ -266,11 +315,6 @@ function MainApp() {
               })
             }
             onNavigateHome={() => navigateTo('/', { notice: null })}
-            onNavigateAdmin={() =>
-              navigateTo(buildUrlWithRedirect('/admin-login', effectiveRedirectTarget), {
-                notice: null,
-              })
-            }
             onNavigateTerms={() => navigateTo('/terms')}
             onLoginSuccess={handleAuthSuccess}
             redirectNotice={effectiveRedirectNotice}
@@ -279,15 +323,25 @@ function MainApp() {
 
         {!user && route.view === 'admin_login' && (
           <AdminLoginPage
-            onNavigateAnalyst={() =>
-              navigateTo(buildUrlWithRedirect('/login', effectiveRedirectTarget), {
-                notice: redirectNotice,
-              })
-            }
             onNavigateHome={() => navigateTo('/', { notice: null })}
             onNavigateTerms={() => navigateTo('/terms')}
-            onLoginSuccess={handleAuthSuccess}
+            onLoginSuccess={handleAdminAuthSuccess}
+            redirectNotice={effectiveRedirectNotice}
           />
+        )}
+
+        {user && (route.view === 'admin_login' || route.view === 'admin_dashboard') && (
+          user.role === 'admin' ? (
+            <AdminDashboardView
+              onNavigateDashboard={() => navigateTo('/dashboard')}
+              onNavigateIntel={() => navigateTo('/intel')}
+            />
+          ) : (
+            <UnauthorizedAdminView
+              userRole={user.role}
+              onNavigateDashboard={() => navigateTo('/dashboard')}
+            />
+          )
         )}
 
         {!user && route.view === 'signup' && (

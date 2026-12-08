@@ -20,12 +20,11 @@ import iconSvg from '../assets/sentinmail-icon.svg';
 export default function LoginPage({
   onNavigateSignup,
   onNavigateHome,
-  onNavigateAdmin,
   onNavigateTerms,
   onLoginSuccess,
   redirectNotice,
 }) {
-  const { login, quickDemoLogin } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -65,21 +64,6 @@ export default function LoginPage({
     }
   };
 
-  const handleQuickAnalystLogin = async () => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await quickDemoLogin('analyst');
-      if (onLoginSuccess) {
-        onLoginSuccess();
-      }
-    } catch (err) {
-      setError(err.message || 'Analyst demo authentication failed.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className="min-h-[calc(100vh-14rem)] flex flex-col justify-center items-center py-6 px-4 sm:px-6">
       <div className="w-full max-w-md space-y-5">
@@ -92,37 +76,6 @@ export default function LoginPage({
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Home
-          </a>
-
-          {onNavigateAdmin && (
-            <a
-              href="/admin-login"
-              onClick={(e) => handleLink(e, onNavigateAdmin)}
-              className="inline-flex items-center gap-1.5 text-sm text-amber-700 dark:text-amber-400 hover:text-amber-600 dark:hover:text-amber-300 font-semibold transition"
-            >
-              <ShieldAlert className="w-4 h-4" />
-              Admin Portal &rarr;
-            </a>
-          )}
-        </div>
-
-        {/* Portal Separation Switcher Tabs */}
-        <div className="grid grid-cols-2 p-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-sm font-semibold shadow-sm">
-          <button
-            type="button"
-            className="py-2.5 px-3 rounded-lg bg-cyan-50 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300 border border-cyan-500/35 shadow-sm flex items-center justify-center gap-2 font-bold cursor-default"
-          >
-            <User className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>Threat Analyst</span>
-          </button>
-
-          <a
-            href="/admin-login"
-            onClick={(e) => handleLink(e, onNavigateAdmin)}
-            className="py-2.5 px-3 rounded-lg text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 transition flex items-center justify-center gap-2"
-          >
-            <ShieldAlert className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-            <span>Administrator</span>
           </a>
         </div>
 
@@ -162,36 +115,6 @@ export default function LoginPage({
             </p>
           </div>
 
-          {/* 1-Click Analyst Demo Credentials Card */}
-          <div className="bg-slate-50 dark:bg-slate-950/80 border border-cyan-200 dark:border-cyan-900/50 rounded-xl p-4 mb-6 space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-1.5 font-semibold text-cyan-800 dark:text-cyan-300">
-                <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span>Instant 1-Click Analyst Demo</span>
-              </div>
-              <span className="text-xs font-mono uppercase bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-400 px-2 py-0.5 rounded border border-cyan-300 dark:border-cyan-800/60 font-semibold">
-                Analyst Role
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleQuickAnalystLogin}
-              disabled={submitting}
-              className="w-full p-3 rounded-lg bg-white dark:bg-cyan-950/40 hover:bg-cyan-50 dark:hover:bg-cyan-900/50 border border-cyan-300 dark:border-cyan-500/30 text-slate-900 dark:text-cyan-200 font-medium transition text-left flex items-center justify-between group"
-            >
-              <div className="flex flex-col">
-                <span className="font-bold text-xs sm:text-sm uppercase tracking-wider text-cyan-800 dark:text-cyan-200">
-                  SOC Threat Analyst
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  analyst@sentinmail.org &bull; Forensic Workspace
-                </span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-
           {/* Error Notice */}
           {error && (
             <div
@@ -228,9 +151,6 @@ export default function LoginPage({
                 <label htmlFor="login-password" className="text-sm font-medium text-slate-700 dark:text-slate-300">
                   Password
                 </label>
-                <span className="text-xs text-slate-500 font-mono">
-                  (Demo: AnalystPassword123!)
-                </span>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -309,19 +229,6 @@ export default function LoginPage({
                 Sign Up
               </a>
             </div>
-
-            {onNavigateAdmin && (
-              <div className="pt-1">
-                Are you a System Administrator?{' '}
-                <a
-                  href="/admin-login"
-                  onClick={(e) => handleLink(e, onNavigateAdmin)}
-                  className="text-amber-700 dark:text-amber-400 font-semibold hover:text-amber-600 dark:hover:text-amber-300 underline underline-offset-2 transition"
-                >
-                  Administrator Console &rarr;
-                </a>
-              </div>
-            )}
 
             {onNavigateTerms && (
               <div className="text-xs text-slate-500 pt-1">

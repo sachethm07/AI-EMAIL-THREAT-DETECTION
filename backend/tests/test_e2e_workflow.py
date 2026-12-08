@@ -1,15 +1,26 @@
 """Comprehensive end-to-end integration and workflow verification tests."""
+import asyncio
+import secrets
 import pytest
 from fastapi.testclient import TestClient
 
+from app.bootstrap_admin import bootstrap_admin_user
+from app.db import get_db
 from app.main import app
+from app.rate_limit import reset_rate_limits
 from app.routers.analysis import SAMPLES
+
+_TEST_ADMIN_EMAIL = "e2e_test_admin@sentinmail.org"
+_TEST_ADMIN_PASSWORD = secrets.token_urlsafe(18)
 
 
 @pytest.fixture(scope="module")
 def client():
+    reset_rate_limits()
     with TestClient(app) as c:
+        asyncio.run(bootstrap_admin_user(get_db(), _TEST_ADMIN_EMAIL, _TEST_ADMIN_PASSWORD, "E2E Admin"))
         yield c
+    reset_rate_limits()
 
 
 def test_health_and_frontend(client):
@@ -35,8 +46,8 @@ def test_samples_endpoint(client):
 
 def test_auth_login_admin(client):
     r = client.post("/api/auth/login", json={
-        "email": "admin@sentinmail.org",
-        "password": "AdminPassword123!"
+        "email": _TEST_ADMIN_EMAIL,
+        "password": _TEST_ADMIN_PASSWORD,
     })
     assert r.status_code == 200, f"Login failed: {r.text}"
     data = r.json()
@@ -90,8 +101,8 @@ def test_auth_signup_and_login(client):
 def test_email_analysis_legitimate(client):
     # Log in as admin
     login_res = client.post("/api/auth/login", json={
-        "email": "admin@sentinmail.org",
-        "password": "AdminPassword123!"
+        "email": _TEST_ADMIN_EMAIL,
+        "password": _TEST_ADMIN_PASSWORD,
     })
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
@@ -109,8 +120,8 @@ def test_email_analysis_legitimate(client):
 
 def test_email_analysis_phishing(client):
     login_res = client.post("/api/auth/login", json={
-        "email": "admin@sentinmail.org",
-        "password": "AdminPassword123!"
+        "email": _TEST_ADMIN_EMAIL,
+        "password": _TEST_ADMIN_PASSWORD,
     })
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
@@ -143,8 +154,8 @@ def test_email_analysis_phishing(client):
 
 def test_malformed_email_graceful_handling(client):
     login_res = client.post("/api/auth/login", json={
-        "email": "admin@sentinmail.org",
-        "password": "AdminPassword123!"
+        "email": _TEST_ADMIN_EMAIL,
+        "password": _TEST_ADMIN_PASSWORD,
     })
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
@@ -160,8 +171,8 @@ def test_malformed_email_graceful_handling(client):
 
 def test_stats_and_iocs(client):
     login_res = client.post("/api/auth/login", json={
-        "email": "admin@sentinmail.org",
-        "password": "AdminPassword123!"
+        "email": _TEST_ADMIN_EMAIL,
+        "password": _TEST_ADMIN_PASSWORD,
     })
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}

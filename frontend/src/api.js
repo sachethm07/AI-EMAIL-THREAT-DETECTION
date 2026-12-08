@@ -52,7 +52,11 @@ class ApiService {
       let errorMsg = `Request failed: ${res.statusText}`;
       try {
         const data = await res.json();
-        errorMsg = data.detail || errorMsg;
+        if (Array.isArray(data.detail)) {
+          errorMsg = data.detail.map((item) => item?.msg || String(item)).join('; ') || errorMsg;
+        } else if (typeof data.detail === 'string' && data.detail) {
+          errorMsg = data.detail;
+        }
       } catch (e) {
         // use default error message
       }
@@ -111,6 +115,21 @@ class ApiService {
       method: 'PATCH',
       body: JSON.stringify({ role }),
     });
+  }
+
+  async updateUserStatus(email, disabled) {
+    return await this.request(`/auth/users/${encodeURIComponent(email)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ disabled }),
+    });
+  }
+
+  async getAuditLogs(limit = 50) {
+    return await this.request(`/auth/audit?limit=${limit}`);
+  }
+
+  async getAdminOverview() {
+    return await this.request('/auth/admin/overview');
   }
 
   // Analysis endpoints

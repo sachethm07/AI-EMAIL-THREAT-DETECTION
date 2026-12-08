@@ -13,6 +13,7 @@ import {
   Mail,
   Home,
   Scale,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -37,7 +38,14 @@ export default function Navbar({ currentView, navigateTo, onSelectCase, onLogout
     { id: 'terms', path: '/terms', label: 'Terms & Conditions', icon: Scale },
   ];
 
-  const navItems = user ? protectedNavItems : publicNavItems;
+  const navItems = user
+    ? [
+        ...protectedNavItems,
+        ...(user.role === 'admin'
+          ? [{ id: 'admin_dashboard', path: '/admin/dashboard', label: 'Admin', icon: ShieldCheck }]
+          : []),
+      ]
+    : publicNavItems;
 
   const handleLink = (e, path) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -205,20 +213,6 @@ export default function Navbar({ currentView, navigateTo, onSelectCase, onLogout
                   <UserPlus className="w-4 h-4" />
                   <span>Sign Up</span>
                 </a>
-
-                <a
-                  href="/admin-login"
-                  onClick={(e) => handleLink(e, '/admin-login')}
-                  className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-lg transition border ${
-                    currentView === 'admin_login'
-                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 shadow-sm'
-                      : 'text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-amber-300/60 dark:border-amber-700/40'
-                  }`}
-                  title="Restricted Administrator Security Console"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Admin Portal</span>
-                </a>
               </div>
             )}
           </div>
@@ -245,20 +239,6 @@ export default function Navbar({ currentView, navigateTo, onSelectCase, onLogout
               </a>
             );
           })}
-
-          {!user && (
-            <a
-              href="/admin-login"
-              onClick={(e) => handleLink(e, '/admin-login')}
-              className={`px-2.5 py-1.5 text-sm rounded-lg whitespace-nowrap font-medium ${
-                currentView === 'admin_login'
-                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30 font-semibold'
-                  : 'text-amber-700 dark:text-amber-300'
-              }`}
-            >
-              Admin
-            </a>
-          )}
         </div>
       </div>
     </header>

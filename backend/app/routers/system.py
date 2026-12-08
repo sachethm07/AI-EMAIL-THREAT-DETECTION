@@ -7,6 +7,7 @@ from ..db import db_dep
 from ..local_db import LocalDatabase
 from ..schemas import KeyConfig, SmtpConfig, ImapConfig
 from ..security import current_user, optional_user, require_role
+from ..services.audit import audit
 from ..services.geoip import get_geoip_db_path
 
 router = APIRouter(prefix="/api/system", tags=["system"])
@@ -102,7 +103,7 @@ async def get_integrations(user=Depends(optional_user), db=Depends(db_dep)):
 
 
 @router.post("/integrations/abuseipdb")
-async def update_abuseipdb_key(body: KeyConfig, admin=Depends(require_role("admin", "analyst"))):
+async def update_abuseipdb_key(body: KeyConfig, admin=Depends(require_role("admin")), db=Depends(db_dep)):
     """Test key with AbuseIPDB API and save it to backend/.env."""
     key = body.api_key.strip()
     
@@ -128,6 +129,7 @@ async def update_abuseipdb_key(body: KeyConfig, admin=Depends(require_role("admi
 
     # Update in-memory settings
     object.__setattr__(settings, "abuseipdb_key", key)
+    await audit(db, admin["email"], "update_integration", "abuseipdb")
 
     return {
         "status": "ok",
@@ -172,7 +174,7 @@ def _persist_env(updates: dict):
 
 
 @router.post("/integrations/smtp")
-async def update_smtp_config(body: SmtpConfig, admin=Depends(require_role("admin", "analyst"))):
+async def update_smtp_config(body: SmtpConfig, admin=Depends(require_role("admin")), db=Depends(db_dep)):
     """Save SMTP dispatcher configuration and update in-memory settings."""
     host = body.smtp_host.strip()
     port = body.smtp_port
@@ -197,6 +199,7 @@ async def update_smtp_config(body: SmtpConfig, admin=Depends(require_role("admin
     object.__setattr__(settings, "smtp_password", password)
     object.__setattr__(settings, "alert_from", alert_from)
     object.__setattr__(settings, "alert_to", alert_to)
+    await audit(db, admin["email"], "update_integration", "smtp", {"host": host, "port": port})
 
     return {
         "status": "ok",
@@ -206,7 +209,7 @@ async def update_smtp_config(body: SmtpConfig, admin=Depends(require_role("admin
 
 
 @router.post("/integrations/imap")
-async def update_imap_config(body: ImapConfig, admin=Depends(require_role("admin", "analyst"))):
+async def update_imap_config(body: ImapConfig, admin=Depends(require_role("admin")), db=Depends(db_dep)):
     """Save IMAP ingestion configuration and update in-memory settings."""
     host = body.imap_host.strip()
     user = body.imap_user.strip()
@@ -228,6 +231,7 @@ async def update_imap_config(body: ImapConfig, admin=Depends(require_role("admin
     object.__setattr__(settings, "imap_user", user)
     object.__setattr__(settings, "imap_password", password)
     object.__setattr__(settings, "imap_poll_seconds", poll)
+    await audit(db, admin["email"], "update_integration", "imap", {"host": host, "enabled": enabled})
 
     return {
         "status": "ok",

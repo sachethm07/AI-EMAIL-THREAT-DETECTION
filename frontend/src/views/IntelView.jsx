@@ -502,7 +502,7 @@ export default function IntelView() {
                           </div>
 
                           <div className="flex items-center gap-2 flex-wrap">
-                            {item.id === 'abuseipdb' && (
+                            {user?.role === 'admin' && item.id === 'abuseipdb' && (
                               <button
                                 onClick={() => {
                                   setShowKeyModal(true);
@@ -516,7 +516,7 @@ export default function IntelView() {
                                 {isConfigured ? 'Update Key' : 'Configure Key'}
                               </button>
                             )}
-                            {item.id === 'smtp' && (
+                            {user?.role === 'admin' && item.id === 'smtp' && (
                               <button
                                 onClick={() => {
                                   setShowSmtpModal(true);
@@ -530,7 +530,7 @@ export default function IntelView() {
                                 {isConfigured ? 'Update SMTP' : 'Configure SMTP'}
                               </button>
                             )}
-                            {item.id === 'imap' && (
+                            {user?.role === 'admin' && item.id === 'imap' && (
                               <button
                                 onClick={() => {
                                   setShowImapModal(true);

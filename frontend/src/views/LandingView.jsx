@@ -20,7 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 import logoDarkSvg from '../assets/sentinmail-logo-dark.svg';
 import logoLightSvg from '../assets/sentinmail-logo.svg';
 
-export default function LandingView({ onNavigateLogin, onNavigateSignup, onNavigateAdmin, onNavigateTerms }) {
+export default function LandingView({ onNavigateLogin, onNavigateSignup, onNavigateTerms }) {
   const { isDark } = useTheme();
 
   const handleLinkClick = (e, fn) => {
@@ -141,15 +141,6 @@ export default function LandingView({ onNavigateLogin, onNavigateSignup, onNavig
                 <UserPlus className="w-4 h-4" />
                 <span>Sign Up</span>
               </a>
-
-              <a
-                href="/admin-login"
-                onClick={(e) => handleLinkClick(e, onNavigateAdmin)}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-950/50 text-amber-900 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/50 font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Admin Portal</span>
-              </a>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-violet-300/80 pt-1">
@@ -159,7 +150,7 @@ export default function LandingView({ onNavigateLogin, onNavigateSignup, onNavig
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                Role-separated Analyst &amp; Admin access
+                Role-based workspace &amp; audit logging
               </span>
               <a
                 href="/terms"

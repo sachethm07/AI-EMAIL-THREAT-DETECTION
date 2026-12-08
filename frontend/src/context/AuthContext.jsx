@@ -49,29 +49,8 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const quickDemoLogin = async (role = 'admin') => {
-    if (role === 'admin') {
-      try {
-        return await login('admin@sentinmail.org', 'AdminPassword123!');
-      } catch (err) {
-        throw err;
-      }
-    } else {
-      try {
-        return await login('analyst@sentinmail.org', 'AnalystPassword123!');
-      } catch {
-        try {
-          await api.register('Lead Analyst', 'analyst@sentinmail.org', 'AnalystPassword123!');
-          return await login('analyst@sentinmail.org', 'AnalystPassword123!');
-        } catch {
-          return await login('admin@sentinmail.org', 'AdminPassword123!');
-        }
-      }
-    }
-  };
-
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, quickDemoLogin, refreshUser: checkAuth }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser: checkAuth }}>
       {children}
     </AuthContext.Provider>
   );

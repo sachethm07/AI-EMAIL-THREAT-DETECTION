@@ -35,6 +35,10 @@ class RoleUpdate(BaseModel):
     role: Literal["viewer", "analyst", "admin"]
 
 
+class UserStatusUpdate(BaseModel):
+    disabled: bool
+
+
 class AnalyzeRequest(BaseModel):
     raw_email: str = Field(min_length=20, max_length=5_000_000)
 
